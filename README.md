@@ -339,6 +339,21 @@ cd infra
 docker compose up -d
 ```
 
+**Eso levanta solo la base: nginx, los microservicios y los dos nodos de RabbitMQ.** Kafka vive en
+un overlay aparte, y en una máquina justa de memoria hacen falta dos más:
+
+```bash
+# Máquina holgada, 8 GB o más
+docker compose -f docker-compose.yml -f docker-compose.kafka.yml up -d
+
+# Instancia de 4 GB (t3.medium), que es donde está desplegado hoy
+docker compose -f docker-compose.yml -f docker-compose.kafka.yml                -f docker-compose.kafka.lowmem.yml -f docker-compose.lowmem.yml                --env-file .env up -d
+```
+
+Los dos overlays `lowmem` **no cambian la topología**: solo recortan los heaps de las JVM. Con los
+valores por defecto el stack pide unos 6,4 GB y en 4 GB no cabe. Exigen **swap configurado** antes
+de usarlos — la cabecera de cada archivo explica por qué y cómo.
+
 ### Qué hay que rellenar en `infra/.env`
 
 | Variable | Para qué | ¿Está en el repo? |
@@ -455,7 +470,11 @@ infra/
   docker-compose.yml            Stack completo: 5 microservicios + nginx + 2 nodos RabbitMQ
   docker-compose.kafka.yml      3 Zookeeper + 3 brokers Kafka + Kafka UI
   kafka-topics.sh               Crea los topicos y consulta particiones, configs y LAG
+  docker-compose.kafka.lowmem.yml  Overlay de memoria del stack Kafka, para 4 GB
+  docker-compose.lowmem.yml     Overlay de memoria de los microservicios, para 4 GB
   docker-compose.cloudwatch.yml Overlay opcional: envía los logs a CloudWatch
+  publicar-mensajes-prueba.js   Publica eventos de prueba en los topicos, sin pasar por la app
+  ecs/                          Definiciones de ECS y su propio README (no es el despliegue de hoy)
   .env.example                  Plantilla de configuración (copiar a .env, que no se versiona)
   rabbitmq/rabbitmq.conf        Config compartida por los dos nodos (peer discovery, límites)
   rabbitmq/ha-policy.json       Política de réplica de las colas

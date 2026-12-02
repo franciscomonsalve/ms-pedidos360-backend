@@ -15,10 +15,13 @@
 #    En una maquina con 8 GB o mas (no hace falta este archivo):
 #      docker compose -f docker-compose.yml -f docker-compose.kafka.yml up -d
 #
-#    En t3.medium (4 GB):
+#    En t3.medium (4 GB) hacen falta LOS DOS overlays, uno por cada mitad del
+#    stack: este recorta Kafka y Zookeeper, el otro los microservicios.
 #      docker compose -f docker-compose.yml \
 #                     -f docker-compose.kafka.yml \
-#                     -f docker-compose.lowmem.yml up -d
+#                     -f docker-compose.kafka.lowmem.yml \
+#                     -f docker-compose.lowmem.yml \
+#                     --env-file .env up -d
 #
 #  ANTES DE USARLO, AGREGAR SWAP. Los recortes bajan el consumo a ~4,5 GB, que
 #  sigue por encima de los 4 GB fisicos: el swap absorbe el pico de arranque,
